@@ -16,6 +16,7 @@ use Autoznetwork\AutozNetwork\Resources\LocationResource;
 use Autoznetwork\AutozNetwork\Resources\OrganizationResource;
 use Autoznetwork\AutozNetwork\Resources\SyndicationResource;
 use Autoznetwork\AutozNetwork\Resources\UserResource;
+use Autoznetwork\AutozNetwork\Resources\ValuationResource;
 use Autoznetwork\AutozNetwork\Resources\VehicleResource;
 use NoDiscard;
 use Saloon\Contracts\Authenticator;
@@ -132,6 +133,11 @@ class AutozNetwork extends Connector
     public function users(): UserResource
     {
         return new UserResource($this);
+    }
+
+    public function valuations(): ValuationResource
+    {
+        return new ValuationResource($this);
     }
 
     public function vehicle(): VehicleResource

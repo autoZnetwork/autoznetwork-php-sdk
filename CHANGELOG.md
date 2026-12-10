@@ -2,6 +2,14 @@
 
 All notable changes to `autoznetwork/autoznetwork-php-sdk` are documented here.
 
+## 1.1.0
+
+### Added
+
+- `valuations()->estimate($vin, $mileage, $trim = null, $locationId = null)`: what a vehicle not in
+  stock is worth today, from the organization's valuation books (`POST /valuations/estimate`). Needs
+  the Appraisals add-on; without it the API answers 403 with `code: addon_not_enabled`.
+
 ## 1.0.0
 
 ### Breaking
