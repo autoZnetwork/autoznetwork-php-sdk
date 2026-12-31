@@ -2,6 +2,28 @@
 
 All notable changes to `autoznetwork/autoznetwork-php-sdk` are documented here.
 
+## 1.2.0
+
+### Added
+
+- `Laravel\Casts\UserTokenCast`: stores a user's OAuth tokens encrypted with the application key and
+  never serializes them (`toArray()` / `toJson()` give null). It replaces the plain-JSON cast each
+  application carried, and still reads rows that cast wrote.
+- `Laravel\UserTokens`: `for($user)` returns a valid token, renewing one that expires within 60
+  seconds under a cache lock and saving the new pair without model events. `refresh($user)` renews
+  now; `forget($user)` clears the stored token.
+- `AuthenticatorMissing::userTokenRejected()`: thrown (after the stored token is cleared) when
+  autoZnetwork answers a refresh with 400 or 401, so the application can ask for a new sign-in once.
+
+### Changed
+
+- The `illuminate/*` packages are suggested, not required: `illuminate/contracts` and
+  `illuminate/support` moved out of `require`, and `illuminate/database` (for the cast and
+  `UserTokens`) joins them. A Laravel application already has all three, so nothing changes there; a
+  plain PHP consumer now installs Saloon only. Laravel below 11 is declared as a conflict.
+- autoZnetwork now issues 30-day access tokens with 180-day refresh tokens (was one year each), so an
+  application that calls the API as the signed-in user will renew about monthly.
+
 ## 1.1.0
 
 ### Added
