@@ -4,24 +4,52 @@ on:
   issue_comment:
     types: [created, edited]
 
+# This repository is public, so anyone can comment on a pull request. Only the
+# people listed in APPROVERS may approve with an "LGTM" comment, and only while
+# they have write access to the repository. A comment from anyone else does
+# nothing. The workflow runs from the default branch, so a pull request (from a
+# fork or not) cannot change this file to approve itself.
+env:
+  APPROVERS: '["chrisob120", "collinped"]'
+
 jobs:
   auto-approve:
     name: PR Comment
-    if: ${{ github.event.issue.pull_request }}
+    if: >-
+      github.event.issue.pull_request
+      && contains(github.event.comment.body, 'LGTM')
+      && contains(fromJSON('["chrisob120", "collinped"]'), github.event.comment.user.login)
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
     steps:
       - uses: actions/github-script@v8
         name: Approve LGTM Review
-        if: contains(github.event.comment.body, 'LGTM')
         with:
           script: |
-            github.rest.pulls.createReview({
+            const commenter = context.payload.comment.user.login
+            const approvers = JSON.parse(process.env.APPROVERS)
+
+            if (!approvers.includes(commenter)) {
+              core.notice(`${commenter} is not an LGTM approver; ignoring.`)
+              return
+            }
+
+            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              username: commenter,
+            })
+
+            if (!['admin', 'write'].includes(data.permission)) {
+              core.notice(`${commenter} has no write access to this repository; ignoring.`)
+              return
+            }
+
+            await github.rest.pulls.createReview({
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: context.issue.number,
-              review_id: 1,
               event: 'APPROVE',
-              body: 'Let`s get this merged then.'
+              body: 'Let`s get this merged then.',
             })
