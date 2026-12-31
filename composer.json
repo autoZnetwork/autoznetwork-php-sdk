@@ -18,9 +18,17 @@
     "minimum-stability": "stable",
     "require": {
         "php": "^8.3",
-        "illuminate/contracts": "^11.0|^12.0|^13.0",
-        "illuminate/support": "^11.0|^12.0|^13.0",
         "saloonphp/saloon": "^4.0"
+    },
+    "suggest": {
+        "illuminate/contracts": "For the Laravel wiring under src/Laravel (present in any Laravel application)",
+        "illuminate/support": "For the Laravel wiring under src/Laravel (present in any Laravel application)",
+        "illuminate/database": "For the Laravel token cast and UserTokens (present in any Laravel application)"
+    },
+    "conflict": {
+        "illuminate/contracts": "<11.0",
+        "illuminate/support": "<11.0",
+        "illuminate/database": "<11.0"
     },
     "require-dev": {
         "laravel/pint": "^1.19",

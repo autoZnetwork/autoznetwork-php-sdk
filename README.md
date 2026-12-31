@@ -152,34 +152,48 @@ AutozNetwork::withOrganization($organizationId)->locations()->all();
 ### Calling the API as the signed-in user
 
 Register an authenticator resolver once; it runs every time a client is built, so each request gets
-the right token under Octane. Return the user's stored OAuth authenticator (refreshed if needed), or
-fall back to the application token:
+the right token under Octane. Return the user's stored OAuth token, or fall back to the application
+token.
+
+Store the token on the user with `UserTokenCast`: it encrypts the column and never serializes, so the
+tokens cannot reach a page's props or an API response. Rows written as plain JSON before are still
+read, and are encrypted the next time they are saved.
 
 ```php
-use Autoznetwork\AutozNetwork\AutozNetworkAuth;
-use Autoznetwork\AutozNetwork\Exceptions\AuthenticatorMissing;
+use Autoznetwork\AutozNetwork\Laravel\Casts\UserTokenCast;
+
+protected function casts(): array
+{
+    return ['autoznetwork_auth' => UserTokenCast::class];
+}
+```
+
+`UserTokens` gives a valid token for a user. It renews a token that is about to expire under a cache
+lock (autoZnetwork rotates the refresh token on every use, so two requests must not both spend it)
+and saves the new pair without model events:
+
+```php
 use Autoznetwork\AutozNetwork\Laravel\AutozNetworkFactory;
+use Autoznetwork\AutozNetwork\Laravel\UserTokens;
 use Saloon\Contracts\Authenticator;
 
-public function boot(AutozNetworkFactory $factory, AutozNetworkAuth $auth): void
+public function boot(AutozNetworkFactory $factory, UserTokens $tokens): void
 {
-    $factory->resolveAuthenticatorUsing(function () use ($factory, $auth): Authenticator {
+    $factory->resolveAuthenticatorUsing(function () use ($factory, $tokens): Authenticator {
         $user = auth()->user();
 
-        if ($user === null || $user->isGlobalAdmin()) {
-            return $factory->adminAuthenticator();
-        }
-
-        $authenticator = $user->autoznetwork_auth ?? throw AuthenticatorMissing::noUserToken();
-
-        if ($authenticator->hasExpired()) {
-            $user->forceFill(['autoznetwork_auth' => $authenticator = $auth->refreshAccessToken($authenticator)])->save();
-        }
-
-        return $authenticator;
+        return $user === null || $user->isGlobalAdmin()
+            ? $factory->adminAuthenticator()
+            : $tokens->for($user);
     });
 }
 ```
+
+When the user has no token, or autoZnetwork rejects the refresh token (revoked, expired, already
+used), `UserTokens` throws `AuthenticatorMissing`. In the second case it clears the stored token
+first, so render that exception once as "sign in through autoZnetwork again". A network failure or a
+5xx from autoZnetwork clears nothing and is rethrown. `$tokens->refresh($user)` renews now, for an API
+call answered 401 because the access token was revoked early.
 
 `$factory->asAdmin()` always uses the application token; `$factory->withAuthenticator($x)` builds a
 client for any authenticator. `AutozNetworkAuth` is bound in the container from the same config.
