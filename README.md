@@ -10,7 +10,7 @@ Public API documentation: [autoznetwork.com/docs](https://autoznetwork.com/docs)
 
 ## Installation
 
-The package is private. Add the repository, then require it:
+The package is not on Packagist. Add the repository, then require it:
 
 ```json
 {
