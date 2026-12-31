@@ -2,6 +2,21 @@
 
 All notable changes to `autoznetwork/autoznetwork-php-sdk` are documented here.
 
+## 2.0.0
+
+### Breaking
+
+- The Laravel layer moved to its own package, `autoznetwork/laravel-autoznetwork`: the service
+  provider, `config/autoznetwork.php`, the `AutozNetwork` facade, `AutozNetworkFactory`,
+  `Casts\UserTokenCast` and `UserTokens`. The class names are unchanged
+  (`Autoznetwork\AutozNetwork\Laravel\*`), so a Laravel application requires that package and changes
+  no code. This package no longer mentions `illuminate/*` at all and depends on Saloon only.
+- `AuthenticatorMissing` stays here: it is what the Laravel package throws.
+
+### Unchanged
+
+- The 0.x class aliases under `compat/` stay for now, although 1.0.0 said 2.0 would remove them.
+
 ## 1.2.0
 
 ### Added

@@ -6,8 +6,7 @@ arch()->preset()->security();
 
 arch('the core depends on saloon only')
     ->expect('Autoznetwork\AutozNetwork')
-    ->not->toUse('Illuminate')
-    ->ignoring('Autoznetwork\AutozNetwork\Laravel');
+    ->not->toUse('Illuminate');
 
 arch('requests are saloon requests')
     ->expect('Autoznetwork\AutozNetwork\Requests')

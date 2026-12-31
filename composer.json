@@ -21,18 +21,10 @@
         "saloonphp/saloon": "^4.0"
     },
     "suggest": {
-        "illuminate/contracts": "For the Laravel wiring under src/Laravel (present in any Laravel application)",
-        "illuminate/support": "For the Laravel wiring under src/Laravel (present in any Laravel application)",
-        "illuminate/database": "For the Laravel token cast and UserTokens (present in any Laravel application)"
-    },
-    "conflict": {
-        "illuminate/contracts": "<11.0",
-        "illuminate/support": "<11.0",
-        "illuminate/database": "<11.0"
+        "autoznetwork/laravel-autoznetwork": "Laravel service provider, config, facade and per-user OAuth token handling"
     },
     "require-dev": {
         "laravel/pint": "^1.19",
-        "orchestra/testbench": "^9.0|^10.0|^11.0",
         "pestphp/pest": "^4.0"
     },
     "autoload": {
@@ -44,16 +36,6 @@
     "autoload-dev": {
         "psr-4": {
             "Autoznetwork\\AutozNetwork\\Tests\\": "tests/"
-        }
-    },
-    "extra": {
-        "laravel": {
-            "providers": [
-                "Autoznetwork\\AutozNetwork\\Laravel\\AutozNetworkServiceProvider"
-            ],
-            "aliases": {
-                "AutozNetwork": "Autoznetwork\\AutozNetwork\\Laravel\\Facades\\AutozNetwork"
-            }
         }
     },
     "scripts": {

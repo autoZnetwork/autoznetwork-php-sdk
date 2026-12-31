@@ -2,7 +2,9 @@
 
 A [Saloon](https://docs.saloon.dev) client for the autoZnetwork API: inventory, locations,
 organizations, enterprises, users, vehicle reference data, careers, feeds and syndications, plus the
-OAuth client for signing users in through autoZnetwork. Optional Laravel wiring included.
+OAuth client for signing users in through autoZnetwork. It depends on Saloon only; the Laravel service
+provider, config, facade and per-user token handling live in
+[autoznetwork/laravel-autoznetwork](https://github.com/autoZnetwork/laravel-autoznetwork).
 
 Public API documentation: [autoznetwork.com/docs](https://autoznetwork.com/docs).
 
@@ -19,11 +21,15 @@ The package is private. Add the repository, then require it:
 ```
 
 ```bash
-composer require autoznetwork/autoznetwork-php-sdk:^1.0
+composer require autoznetwork/autoznetwork-php-sdk:^2.0
 ```
 
-Requires PHP 8.3+. In a Laravel application (11, 12 or 13) the service provider and the `AutozNetwork`
-facade are discovered automatically.
+Requires PHP 8.3+. In a Laravel application, require `autoznetwork/laravel-autoznetwork` instead: it
+brings this package with it.
+
+Upgrading from 1.x: the Laravel layer (`Autoznetwork\AutozNetwork\Laravel\*` and
+`config/autoznetwork.php`) moved to `autoznetwork/laravel-autoznetwork` with the same class names, so a
+Laravel application adds that package and changes no code.
 
 Upgrading from 0.x: the namespace moved from `AutozNetwork\` to `Autoznetwork\AutozNetwork\`. The old
 names keep working in 1.x (see `CHANGELOG.md` for the one exception and the other breaking changes).
@@ -113,90 +119,11 @@ $client = new AutozNetwork($authenticator);                        // call the A
 
 ## Laravel
 
-| Env | Config key | Purpose |
-|---|---|---|
-| `AUTOZNETWORK_API_URL` | `autoznetwork.api_url` | Defaults to `https://api.autoznetwork.com/v1` |
-| `AUTOZNETWORK_API_TOKEN` | `autoznetwork.api_token` | The application's own API token |
-| `AUTOZNETWORK_API_SECRET` | `autoznetwork.api_secret` | Webhook signing secret shared with the hub |
-| `AUTOZNETWORK_AUTH_URL` | `autoznetwork.auth_url` | Defaults to `https://autoznetwork.com` |
-| `AUTOZNETWORK_CLIENT_ID` / `_CLIENT_SECRET` / `_REDIRECT_URL` | `autoznetwork.client_*`, `redirect_url` | OAuth application |
-| `AUTOZNETWORK_CONNECT_TIMEOUT` / `AUTOZNETWORK_TIMEOUT` | `autoznetwork.timeout.*` | Seconds, default 5 / 30 |
-
-```bash
-php artisan vendor:publish --tag=autoznetwork-config
-```
-
-Inject the client or use the facade. Both build a fresh client on every resolve, authenticated with
-the application token:
-
-```php
-use Autoznetwork\AutozNetwork\AutozNetwork;
-
-final class FindVehicle
-{
-    public function __construct(private AutozNetwork $autozNetwork) {}
-
-    public function handle(int $organizationId, ?string $stock, ?string $vin): ?array
-    {
-        return $this->autozNetwork->withOrganization($organizationId)->inventory()->findByStockOrVin($stock, $vin);
-    }
-}
-```
-
-```php
-use Autoznetwork\AutozNetwork\Laravel\Facades\AutozNetwork;
-
-AutozNetwork::withOrganization($organizationId)->locations()->all();
-```
-
-### Calling the API as the signed-in user
-
-Register an authenticator resolver once; it runs every time a client is built, so each request gets
-the right token under Octane. Return the user's stored OAuth token, or fall back to the application
-token.
-
-Store the token on the user with `UserTokenCast`: it encrypts the column and never serializes, so the
-tokens cannot reach a page's props or an API response. Rows written as plain JSON before are still
-read, and are encrypted the next time they are saved.
-
-```php
-use Autoznetwork\AutozNetwork\Laravel\Casts\UserTokenCast;
-
-protected function casts(): array
-{
-    return ['autoznetwork_auth' => UserTokenCast::class];
-}
-```
-
-`UserTokens` gives a valid token for a user. It renews a token that is about to expire under a cache
-lock (autoZnetwork rotates the refresh token on every use, so two requests must not both spend it)
-and saves the new pair without model events:
-
-```php
-use Autoznetwork\AutozNetwork\Laravel\AutozNetworkFactory;
-use Autoznetwork\AutozNetwork\Laravel\UserTokens;
-use Saloon\Contracts\Authenticator;
-
-public function boot(AutozNetworkFactory $factory, UserTokens $tokens): void
-{
-    $factory->resolveAuthenticatorUsing(function () use ($factory, $tokens): Authenticator {
-        $user = auth()->user();
-
-        return $user === null || $user->isGlobalAdmin()
-            ? $factory->adminAuthenticator()
-            : $tokens->for($user);
-    });
-}
-```
-
-When the user has no token, or autoZnetwork rejects the refresh token (revoked, expired, already
-used), `UserTokens` throws `AuthenticatorMissing`. In the second case it clears the stored token
-first, so render that exception once as "sign in through autoZnetwork again". A network failure or a
-5xx from autoZnetwork clears nothing and is rethrown. `$tokens->refresh($user)` renews now, for an API
-call answered 401 because the access token was revoked early.
-
-`$factory->asAdmin()` always uses the application token; `$factory->withAuthenticator($x)` builds a
-client for any authenticator. `AutozNetworkAuth` is bound in the container from the same config.
+The service provider, `config/autoznetwork.php`, the `AutozNetwork` facade, `AutozNetworkFactory`,
+`UserTokenCast` and `UserTokens` are in
+[autoznetwork/laravel-autoznetwork](https://github.com/autoZnetwork/laravel-autoznetwork). Require that
+package in a Laravel application; its README covers configuration and calling the API as the
+signed-in user.
 
 ## Errors
 
@@ -227,7 +154,7 @@ $client->withMockClient($mock)->withOrganization(7)->inventory()->all();
 $mock->assertSent(ListInventoryRequest::class);
 ```
 
-In a Laravel test, `MockClient::global([...])` intercepts clients resolved from the container.
+`MockClient::global([...])` intercepts every client, including ones a container builds.
 
 ```bash
 composer test
