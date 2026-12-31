@@ -1,11 +1,8 @@
 <?php
 
 use Autoznetwork\AutozNetwork\AutozNetwork;
-use Autoznetwork\AutozNetwork\Tests\TestCase;
 use Saloon\Http\Auth\TokenAuthenticator;
 use Saloon\Http\Faking\MockClient;
-
-pest()->extend(TestCase::class)->in('Laravel');
 
 /**
  * A client pointed at a fake API, with every request answered by the mock.
